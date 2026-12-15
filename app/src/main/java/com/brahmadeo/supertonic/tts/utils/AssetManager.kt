@@ -21,13 +21,10 @@ object AssetManager {
     )
 
     fun getModelVersionForLanguage(lang: String): String {
-        val cleanLang = lang.lowercase().substringBefore("-").substringBefore("_")
-        return when (cleanLang) {
-            "en" -> "v1"
-            "fr", "pt", "es", "ko" -> "v2"
-            else -> "v3"
-        }
+        return compatibleVersions(lang).firstOrNull() ?: "v3"
     }
+
+    fun compatibleVersions(lang: String): List<String> = listOf("v3", "v2", "v1").filter { isLanguageSupported(it, lang) }
 
     fun isLanguageSupported(version: String, lang: String): Boolean {
         val cleanLang = lang.lowercase().substringBefore("-").substringBefore("_")
@@ -35,7 +32,7 @@ object AssetManager {
             "v1" -> cleanLang in V1_LANGUAGES
             "v2" -> cleanLang in V2_LANGUAGES
             "v3" -> cleanLang in V3_LANGUAGES
-            else -> true
+            else -> false
         }
     }
 
@@ -45,6 +42,27 @@ object AssetManager {
         } else {
             "en"
         }
+    }
+
+    private fun preferenceKey(lang: String) = "preferred_model_engine_" + lang.lowercase(java.util.Locale.ROOT).substringBefore("-").substringBefore("_")
+
+    fun preferredEngine(prefs: android.content.SharedPreferences, lang: String): String {
+        val saved = prefs.getString(preferenceKey(lang), null)
+        val legacy = prefs.getString("preferred_model_engine", "default") ?: "default"
+        return resolveModelVersion(saved ?: legacy, lang)
+    }
+
+    fun savePreferredEngine(prefs: android.content.SharedPreferences, lang: String, version: String) {
+        if (isLanguageSupported(version, lang)) {
+            prefs.edit().putString(preferenceKey(lang), version).apply()
+        }
+    }
+
+    fun clearModelPreferences(prefs: android.content.SharedPreferences, version: String) {
+        val editor = prefs.edit()
+        prefs.all.filter { (key, value) -> key.startsWith("preferred_model_engine") && value == version }
+            .keys.forEach { editor.remove(it) }
+        editor.apply()
     }
 
     fun resolveModelVersion(preferredEngine: String, lang: String): String {

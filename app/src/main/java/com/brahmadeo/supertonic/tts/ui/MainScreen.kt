@@ -66,6 +66,7 @@ fun MainScreen(
     preferredModelEngine: String,
     onPreferredModelEngineChange: (String) -> Unit,
     onCustomVoicesClick: () -> Unit,
+    onOrpheusLabClick: (() -> Unit)? = null,
 
     isMixingEnabled: Boolean,
     onMixingEnabledChange: (Boolean) -> Unit,
@@ -182,6 +183,10 @@ fun MainScreen(
                             text = { Text(stringResource(AppR.string.action_custom_voices)) },
                             onClick = { showMenu = false; onCustomVoicesClick() }
                         )
+                        if (onOrpheusLabClick != null) {
+                            DropdownMenuItem(text = { Text("Orpheus Lab (experimental)") },
+                                onClick = { showMenu = false; onOrpheusLabClick() })
+                        }
                         if (isV2Ready && currentLangCode == "en") {
                             DropdownMenuItem(
                                 text = { Text(stringResource(AppR.string.action_delete_v2), color = MaterialTheme.colorScheme.error) },
@@ -345,38 +350,25 @@ fun MainScreen(
                             onOptionSelected = { name -> onVoiceChange(voices[name] ?: "M1.json") }
                         )
 
-                        val modelEngineOptions = listOf(
-                            stringResource(AppR.string.model_engine_default),
-                            stringResource(AppR.string.model_engine_v1),
-                            stringResource(AppR.string.model_engine_v2),
-                            stringResource(AppR.string.model_engine_v3)
+                        val engineLabels = mapOf(
+                            "v1" to stringResource(AppR.string.model_engine_v1),
+                            "v2" to stringResource(AppR.string.model_engine_v2),
+                            "v3" to stringResource(AppR.string.model_engine_v3)
                         )
-                        val selectedEngineLabel = when (preferredModelEngine) {
-                            "v1" -> stringResource(AppR.string.model_engine_v1)
-                            "v2" -> stringResource(AppR.string.model_engine_v2)
-                            "v3" -> stringResource(AppR.string.model_engine_v3)
-                            else -> stringResource(AppR.string.model_engine_default)
-                        }
-
-                        val defaultEngineLabel = stringResource(AppR.string.model_engine_default)
-                        val v1EngineLabel = stringResource(AppR.string.model_engine_v1)
-                        val v2EngineLabel = stringResource(AppR.string.model_engine_v2)
-                        val v3EngineLabel = stringResource(AppR.string.model_engine_v3)
-
-                        DropdownSelector(
-                            label = stringResource(AppR.string.model_engine_label),
-                            options = modelEngineOptions,
-                            selectedOption = selectedEngineLabel,
-                            onOptionSelected = { label ->
-                                val code = when (label) {
-                                    v1EngineLabel -> "v1"
-                                    v2EngineLabel -> "v2"
-                                    v3EngineLabel -> "v3"
-                                    else -> "default"
+                        val compatible = com.brahmadeo.supertonic.tts.utils.AssetManager.compatibleVersions(currentLangCode)
+                        val active = com.brahmadeo.supertonic.tts.utils.AssetManager.resolveModelVersion(preferredModelEngine, currentLangCode)
+                        if (compatible.size > 1) {
+                            DropdownSelector(
+                                label = stringResource(AppR.string.model_engine_label),
+                                options = compatible.mapNotNull { engineLabels[it] },
+                                selectedOption = engineLabels[active] ?: "",
+                                onOptionSelected = { label ->
+                                    engineLabels.entries.firstOrNull { it.value == label }?.key?.let(onPreferredModelEngineChange)
                                 }
-                                onPreferredModelEngineChange(code)
-                            }
-                        )
+                            )
+                        } else {
+                            Text(engineLabels[active] ?: "", style = MaterialTheme.typography.labelLarge)
+                        }
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,

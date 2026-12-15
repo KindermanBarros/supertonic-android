@@ -265,8 +265,8 @@ class PlaybackService : Service(), SupertonicTTS.ProgressListener, AudioManager.
         val validatedSpeed = if (rawSpeed.isNaN()) 1.1f else rawSpeed
         playbackSpeed = com.brahmadeo.supertonic.tts.utils.PlaybackSpeedUtils.clampPlaybackSpeed(validatedSpeed)
         val savedLang = prefs.getString("selected_lang", "en") ?: "en"
-        val preferredEngine = prefs.getString("preferred_model_engine", "default") ?: "default"
-        val modelVersion = com.brahmadeo.supertonic.tts.utils.AssetManager.resolveModelVersion(preferredEngine, savedLang)
+
+        val modelVersion = com.brahmadeo.supertonic.tts.utils.AssetManager.preferredEngine(prefs, savedLang)
         if (com.brahmadeo.supertonic.tts.utils.AssetManager.isVersionReady(this, modelVersion)) {
             val modelPath = File(filesDir, "$modelVersion/onnx").absolutePath
             val libPath = applicationInfo.nativeLibraryDir + "/libonnxruntime.so"
@@ -289,8 +289,8 @@ class PlaybackService : Service(), SupertonicTTS.ProgressListener, AudioManager.
             serviceScope.launch(Dispatchers.IO) {
                 val prefs = getSharedPreferences("SupertonicPrefs", MODE_PRIVATE)
                 val savedLang = prefs.getString("selected_lang", "en") ?: "en"
-                val preferredEngine = prefs.getString("preferred_model_engine", "default") ?: "default"
-                val modelVersion = com.brahmadeo.supertonic.tts.utils.AssetManager.resolveModelVersion(preferredEngine, savedLang)
+
+                val modelVersion = com.brahmadeo.supertonic.tts.utils.AssetManager.preferredEngine(prefs, savedLang)
                 if (com.brahmadeo.supertonic.tts.utils.AssetManager.isVersionReady(this@PlaybackService, modelVersion)) {
                     val modelPath = File(filesDir, "$modelVersion/onnx").absolutePath
                     val libPath = applicationInfo.nativeLibraryDir + "/libonnxruntime.so"
@@ -364,8 +364,8 @@ class PlaybackService : Service(), SupertonicTTS.ProgressListener, AudioManager.
                     stylePath.contains("/v1/") || stylePath.contains("${File.separator}v1${File.separator}") -> "v1"
                     else -> {
                         val prefs = getSharedPreferences("SupertonicPrefs", MODE_PRIVATE)
-                        val preferredEngine = prefs.getString("preferred_model_engine", "default") ?: "default"
-                        com.brahmadeo.supertonic.tts.utils.AssetManager.resolveModelVersion(preferredEngine, lang)
+
+                        com.brahmadeo.supertonic.tts.utils.AssetManager.preferredEngine(prefs, lang)
                     }
                 }
                 val modelPath = File(filesDir, "$modelVersion/onnx").absolutePath
@@ -830,8 +830,8 @@ class PlaybackService : Service(), SupertonicTTS.ProgressListener, AudioManager.
                         stylePath.contains("/v1/") || stylePath.contains("${File.separator}v1${File.separator}") -> "v1"
                         else -> {
                             val prefs = getSharedPreferences("SupertonicPrefs", MODE_PRIVATE)
-                            val preferredEngine = prefs.getString("preferred_model_engine", "default") ?: "default"
-                            com.brahmadeo.supertonic.tts.utils.AssetManager.resolveModelVersion(preferredEngine, lang)
+
+                            com.brahmadeo.supertonic.tts.utils.AssetManager.preferredEngine(prefs, lang)
                         }
                     }
                     val modelPath = File(filesDir, "$modelVersion/onnx").absolutePath

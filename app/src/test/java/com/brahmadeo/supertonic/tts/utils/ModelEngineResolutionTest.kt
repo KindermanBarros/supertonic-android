@@ -26,7 +26,7 @@ class ModelEngineResolutionTest {
         assertFalse(AssetManager.isLanguageSupported("v2", "ja"))
         assertFalse(AssetManager.isLanguageSupported("v2", "de"))
 
-        // v3: supports all languages
+        // v3: supports the listed languages
         assertTrue(AssetManager.isLanguageSupported("v3", "en"))
         assertTrue(AssetManager.isLanguageSupported("v3", "fr"))
         assertTrue(AssetManager.isLanguageSupported("v3", "hi"))
@@ -54,16 +54,29 @@ class ModelEngineResolutionTest {
     }
 
     @Test
+    fun testCompatibleVersions() {
+        assertEquals(listOf("v3", "v2", "v1"), AssetManager.compatibleVersions("en-US"))
+        for (lang in listOf("pt-BR", "fr", "es", "ko")) {
+            assertEquals(listOf("v3", "v2"), AssetManager.compatibleVersions(lang))
+        }
+        assertEquals(listOf("v3"), AssetManager.compatibleVersions("ja"))
+        assertEquals(emptyList<String>(), AssetManager.compatibleVersions("xx"))
+        assertFalse(AssetManager.isLanguageSupported("unknown", "en"))
+        assertEquals("v3", AssetManager.resolveModelVersion("v1", "pt"))
+        assertEquals("v2", AssetManager.resolveModelVersion("v2", "pt-BR"))
+    }
+
+    @Test
     fun testResolveModelVersion() {
-        // Default engine resolution
-        assertEquals("v1", AssetManager.resolveModelVersion("default", "en"))
-        assertEquals("v2", AssetManager.resolveModelVersion("default", "fr"))
-        assertEquals("v2", AssetManager.resolveModelVersion("default", "ko"))
+        // Default engine resolution recommends V3 for every supported language
+        assertEquals("v3", AssetManager.resolveModelVersion("default", "en"))
+        assertEquals("v3", AssetManager.resolveModelVersion("default", "fr"))
+        assertEquals("v3", AssetManager.resolveModelVersion("default", "ko"))
         assertEquals("v3", AssetManager.resolveModelVersion("default", "hi"))
         assertEquals("v3", AssetManager.resolveModelVersion("default", "ja"))
 
         // Empty engine resolution defaults to language model version
-        assertEquals("v1", AssetManager.resolveModelVersion("", "en"))
+        assertEquals("v3", AssetManager.resolveModelVersion("", "en"))
         assertEquals("v3", AssetManager.resolveModelVersion("", "hi"))
 
         // Fixed v1 engine

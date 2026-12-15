@@ -49,8 +49,8 @@ class SupertonicTextToSpeechService : TextToSpeechService() {
             copyAssets()
             val prefs = attributionContext.getSharedPreferences("SupertonicPrefs", MODE_PRIVATE)
             val savedLang = prefs.getString("selected_lang", "en") ?: "en"
-            val preferredEngine = prefs.getString("preferred_model_engine", "default") ?: "default"
-            val modelVersion = AssetManager.resolveModelVersion(preferredEngine, savedLang)
+
+            val modelVersion = AssetManager.preferredEngine(prefs, savedLang)
 
             val modelPath = File(filesDir, "$modelVersion/onnx").absolutePath
             val libPath = applicationInfo.nativeLibraryDir + "/libonnxruntime.so"
@@ -66,16 +66,16 @@ class SupertonicTextToSpeechService : TextToSpeechService() {
 
     private fun getCurrentModelVersion(): String {
         val prefs = getSharedPreferences("SupertonicPrefs", MODE_PRIVATE)
-        val preferredEngine = prefs.getString("preferred_model_engine", "default") ?: "default"
+
         val savedLang = prefs.getString("selected_lang", "en") ?: "en"
-        return AssetManager.resolveModelVersion(preferredEngine, savedLang)
+        return AssetManager.preferredEngine(prefs, savedLang)
     }
 
     override fun onIsLanguageAvailable(lang: String?, country: String?, variant: String?): Int {
         val language = normalizeLanguage(lang)
         val prefs = attributionContext.getSharedPreferences("SupertonicPrefs", MODE_PRIVATE)
-        val preferredEngine = prefs.getString("preferred_model_engine", "default") ?: "default"
-        val modelVersion = AssetManager.resolveModelVersion(preferredEngine, language)
+
+        val modelVersion = AssetManager.preferredEngine(prefs, language)
         
         if (AssetManager.isLanguageSupported(modelVersion, language)) {
             val modelDir = File(filesDir, "$modelVersion/onnx")
@@ -137,8 +137,8 @@ class SupertonicTextToSpeechService : TextToSpeechService() {
             val langPrefix = voiceName.substringBefore("-supertonic-")
             val styleName = voiceName.substringAfter("-supertonic-")
             val prefs = attributionContext.getSharedPreferences("SupertonicPrefs", MODE_PRIVATE)
-            val preferredEngine = prefs.getString("preferred_model_engine", "default") ?: "default"
-            val modelVersion = AssetManager.resolveModelVersion(preferredEngine, langPrefix)
+
+            val modelVersion = AssetManager.preferredEngine(prefs, langPrefix)
             if (AssetManager.isLanguageSupported(modelVersion, langPrefix)) {
                 val sanitizedStyleName = File(styleName).name
                 val file = File(filesDir, "$modelVersion/voice_styles/$sanitizedStyleName.json")
@@ -255,13 +255,13 @@ class SupertonicTextToSpeechService : TextToSpeechService() {
         val requestedVoice = request.voiceName
         val requestedLang = normalizeLanguage(request.language)
         val prefs = attributionContext.getSharedPreferences("SupertonicPrefs", MODE_PRIVATE)
-        val preferredEngine = prefs.getString("preferred_model_engine", "default") ?: "default"
+
 
         val modelVersion = if (requestedVoice != null && requestedVoice.contains("-supertonic-")) {
              val langPrefix = requestedVoice.substringBefore("-supertonic-")
-             AssetManager.resolveModelVersion(preferredEngine, langPrefix)
+             AssetManager.preferredEngine(prefs, langPrefix)
         } else {
-             AssetManager.resolveModelVersion(preferredEngine, requestedLang)
+             AssetManager.preferredEngine(prefs, requestedLang)
         }
         
         val voiceFile = if (requestedVoice != null && requestedVoice.contains("-supertonic-")) {

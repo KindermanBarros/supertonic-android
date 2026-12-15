@@ -124,6 +124,14 @@ ext.abiCodes = ['armeabi-v7a': 1, 'arm64-v8a': 2, 'x86': 3, 'x86_64': 4]
 android {
     namespace = 'com.brahmadeo.supertonic.tts'
     compileSdk = 37
+    if (project.hasProperty('orpheusExperimental')) {
+        externalNativeBuild {
+            cmake {
+                path file('src/main/cpp/orpheus/CMakeLists.txt')
+                version '3.22.1'
+            }
+        }
+    }
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
@@ -151,7 +159,31 @@ android {
         }
     }
 
+    // CI uses the same persistent signing identity as release APKs.
+    // Never silently generate a new debug key for a distributable CI build.
+    def ciSigning = providers.gradleProperty("stableCiSigning").map { it.toBoolean() }.orElse(false).get()
+    if (ciSigning) {
+        def signingEnv = ["ABORGUE_KEYSTORE", "ABORGUE_STORE_PASSWORD", "ABORGUE_KEY_ALIAS", "ABORGUE_KEY_PASSWORD"]
+        signingEnv.each { name ->
+            if (!System.getenv(name)) throw new GradleException("Missing stable signing setting: " + name)
+        }
+        if (!file(System.getenv("ABORGUE_KEYSTORE")).isFile()) {
+            throw new GradleException("Stable CI keystore file is missing")
+        }
+        signingConfigs {
+            stableCi {
+                storeFile file(System.getenv("ABORGUE_KEYSTORE"))
+                storePassword System.getenv("ABORGUE_STORE_PASSWORD")
+                keyAlias System.getenv("ABORGUE_KEY_ALIAS")
+                keyPassword System.getenv("ABORGUE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            if (ciSigning) signingConfig signingConfigs.stableCi
+        }
         release {
             minifyEnabled = true
             shrinkResources = true

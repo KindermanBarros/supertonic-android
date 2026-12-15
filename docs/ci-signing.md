@@ -1,0 +1,5 @@
+# Stable CI APK signing
+
+Installable CI APKs use the existing release signing identity via repository Actions secrets `KEYSTORE_BASE64`, `KEY_ALIAS`, `KEYSTORE_PASSWORD`, `KEY_PASSWORD`. Set these once and keep a secure backup of the original keystore. Never regenerate the key between runs. The signed build fails if any secret is absent; external fork PRs run tests but do not publish signed APKs. Local developer builds without `-PstableCiSigning=true` retain normal debug signing. The temporary keystore is removed after the signed build; no private key is committed or uploaded.
+
+The signing certificate printed by apksigner must remain identical across builds. An APK already installed with a different debug certificate cannot be updated with the new key. Recover the exact previous keystore if available; otherwise Android normally requires a one-time uninstall, which deletes app-private models and data. Do not uninstall before considering backup/export options. Future updates with the same key and package preserve models. The release workflow already consumes the same four secrets.

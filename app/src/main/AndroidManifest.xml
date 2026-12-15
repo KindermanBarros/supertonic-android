@@ -21,9 +21,9 @@
 
     <application
         android:allowBackup="true"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@drawable/aborgue_icon"
         android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:roundIcon="@drawable/aborgue_icon"
         android:supportsRtl="true"
         android:theme="@style/Theme.Supertonic"
         android:intentMatchingFlags="enforceIntentFilter"
@@ -99,6 +99,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Keep the active synthesis/download session alive across rotation, like MainActivity. -->
+        <activity
+            android:name=".orpheus.OrpheusLabActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:screenOrientation="unspecified" />
+
         <activity android:name=".CheckDataActivity"
             android:exported="true"
             android:theme="@android:style/Theme.NoDisplay">
@@ -162,7 +169,7 @@
 
         <service android:name=".service.SupertonicTextToSpeechService"
             android:exported="true"
-            android:label="Supertonic TTS"
+            android:label="@string/app_name"
             android:permission="android.permission.BIND_TEXT_TO_SPEECH_SERVICE">
             <intent-filter android:priority="100">
                 <action android:name="android.intent.action.TTS_SERVICE" />

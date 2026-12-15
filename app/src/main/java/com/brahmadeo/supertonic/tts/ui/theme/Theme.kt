@@ -17,80 +17,41 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Indigo80,
-    secondary = IndigoGrey80,
-    tertiary = Teal80,
-    surface = SurfaceDark,
-    surfaceContainer = SurfaceContainerDark
+    primary = androidx.compose.ui.graphics.Color(0xFFF2ADC6),
+    onPrimary = androidx.compose.ui.graphics.Color(0xFF59223A),
+    primaryContainer = androidx.compose.ui.graphics.Color(0xFF71364D),
+    onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFFFFDAE6),
+    secondary = androidx.compose.ui.graphics.Color(0xFFDFBBC8),
+    background = androidx.compose.ui.graphics.Color(0xFF21191F),
+    surface = androidx.compose.ui.graphics.Color(0xFF21191F),
+    onSurface = androidx.compose.ui.graphics.Color(0xFFF7E7ED),
+    surfaceVariant = androidx.compose.ui.graphics.Color(0xFF3C2C35),
+    surfaceContainer = androidx.compose.ui.graphics.Color(0xFF30232B),
+    onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFFD8BEC9)
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Indigo40,
-    secondary = IndigoGrey40,
-    tertiary = Teal40,
-    surface = SurfaceLight,
-    surfaceContainer = SurfaceContainerLight
-)
-
-private val FemaleDarkColorScheme = darkColorScheme(
-    primary = Pink80,
-    secondary = PinkGrey80,
-    tertiary = Teal80,
-    surface = SurfaceDark,
-    surfaceContainer = SurfaceContainerDark
-)
-
-private val FemaleLightColorScheme = lightColorScheme(
-    primary = Pink40,
-    secondary = PinkGrey40,
-    tertiary = Teal40,
-    surface = SurfaceLight,
-    surfaceContainer = SurfaceContainerLight
-)
-
-private val MaleDarkColorScheme = darkColorScheme(
-    primary = Blue80,
-    secondary = BlueGrey80,
-    tertiary = Teal80,
-    surface = SurfaceDark,
-    surfaceContainer = SurfaceContainerDark
-)
-
-private val MaleLightColorScheme = lightColorScheme(
-    primary = Blue40,
-    secondary = BlueGrey40,
-    tertiary = Teal40,
-    surface = SurfaceLight,
-    surfaceContainer = SurfaceContainerLight
+    primary = androidx.compose.ui.graphics.Color(0xFFA43D63),
+    onPrimary = androidx.compose.ui.graphics.Color.White,
+    primaryContainer = androidx.compose.ui.graphics.Color(0xFFFADCE5),
+    onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFF542037),
+    secondary = androidx.compose.ui.graphics.Color(0xFF79555F),
+    background = androidx.compose.ui.graphics.Color(0xFFFFF8F6),
+    surface = androidx.compose.ui.graphics.Color(0xFFFFF8F6),
+    onSurface = androidx.compose.ui.graphics.Color(0xFF34242C),
+    surfaceVariant = androidx.compose.ui.graphics.Color(0xFFF3E5E8),
+    surfaceContainer = androidx.compose.ui.graphics.Color(0xFFF4E0E4),
+    onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFF78616B)
 )
 
 @Composable
 fun SupertonicTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
+    darkTheme: Boolean = true,
+    dynamicColor: Boolean = false,
     voiceFile: String? = null,
     content: @Composable () -> Unit
 ) {
-    val context = LocalContext.current
-    val effectiveVoiceFile = voiceFile ?: remember(voiceFile) {
-        context.getSharedPreferences("SupertonicPrefs", android.content.Context.MODE_PRIVATE)
-            .getString("selected_voice", "F3.json")
-    }
-
-    val colorScheme = when {
-        effectiveVoiceFile?.substringAfterLast('/')?.startsWith("F") == true -> {
-            if (darkTheme) FemaleDarkColorScheme else FemaleLightColorScheme
-        }
-        effectiveVoiceFile?.substringAfterLast('/')?.startsWith("M") == true -> {
-            if (darkTheme) MaleDarkColorScheme else MaleLightColorScheme
-        }
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-    
+    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {

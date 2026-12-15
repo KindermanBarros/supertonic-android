@@ -362,6 +362,7 @@ class MainActivity : ComponentActivity() {
                                 TextButton(
                                     onClick = {
                                         AssetManager.deleteVersion(this@MainActivity, "v1")
+                                        AssetManager.clearModelPreferences(getSharedPreferences("SupertonicPrefs", MODE_PRIVATE), "v1")
                                         viewModel.showV1DeleteDialog.value = false
                                         if (viewModel.preferredModelEngine.value == "v1") {
                                             viewModel.preferredModelEngine.value = "default"
@@ -394,6 +395,7 @@ class MainActivity : ComponentActivity() {
                                             return@TextButton
                                         }
                                         AssetManager.deleteVersion(this@MainActivity, "v2")
+                                        AssetManager.clearModelPreferences(getSharedPreferences("SupertonicPrefs", MODE_PRIVATE), "v2")
                                         viewModel.showV2DeleteDialog.value = false
                                         if (viewModel.preferredModelEngine.value == "v2") {
                                             viewModel.preferredModelEngine.value = "default"
@@ -462,6 +464,7 @@ class MainActivity : ComponentActivity() {
                                             return@TextButton
                                         }
                                         AssetManager.deleteVersion(this@MainActivity, "v3")
+                                        AssetManager.clearModelPreferences(getSharedPreferences("SupertonicPrefs", MODE_PRIVATE), "v3")
                                         viewModel.showV3DeleteDialog.value = false
                                         if (viewModel.preferredModelEngine.value == "v3") {
                                             viewModel.preferredModelEngine.value = "default"
@@ -651,34 +654,21 @@ class MainActivity : ComponentActivity() {
                         languages = localizedLanguages,
                         currentLangCode = viewModel.currentLang.value,
                         onLangChange = { lang ->
-                            val targetVersion = resolveModelVersion(lang)
-                            if (targetVersion == "v1") {
-                                viewModel.currentLang.value = lang
-                                saveStringPref("selected_lang", lang)
-                                switchModel("v1")
-                                val resetIntent = Intent(this, PlaybackService::class.java).apply { action = "RESET_ENGINE" }
-                                startService(resetIntent)
-                            } else if (targetVersion == "v2") {
-                                if (AssetManager.isV2Ready(this@MainActivity)) {
-                                    viewModel.currentLang.value = lang
-                                    saveStringPref("selected_lang", lang)
-                                    switchModel("v2")
-                                    val resetIntent = Intent(this, PlaybackService::class.java).apply { action = "RESET_ENGINE" }
-                                    startService(resetIntent)
-                                } else {
-                                    viewModel.pendingLangCode = lang
-                                    viewModel.showV2ConfirmDialog.value = true
-                                }
-                            } else { // v3
-                                if (AssetManager.isV3Ready(this@MainActivity)) {
-                                    viewModel.currentLang.value = lang
-                                    saveStringPref("selected_lang", lang)
-                                    switchModel("v3")
-                                    val resetIntent = Intent(this, PlaybackService::class.java).apply { action = "RESET_ENGINE" }
-                                    startService(resetIntent)
-                                } else {
-                                    viewModel.pendingLangCode = lang
-                                    viewModel.showV3ConfirmDialog.value = true
+                            val prefs = getSharedPreferences("SupertonicPrefs", MODE_PRIVATE)
+                            val targetVersion = AssetManager.preferredEngine(prefs, lang)
+                            if (AssetManager.isVersionReady(this@MainActivity, targetVersion)) {
+                                applyPreferredModelEngine(targetVersion, targetVersion, lang)
+                            } else {
+                                viewModel.pendingLangCode = lang
+                                viewModel.pendingEngineCode = targetVersion
+                                when (targetVersion) {
+                                    "v2" -> viewModel.showV2ConfirmDialog.value = true
+                                    "v3" -> viewModel.showV3ConfirmDialog.value = true
+                                    else -> startDownload("v1") {
+                                        viewModel.pendingEngineCode = ""
+                                        viewModel.pendingLangCode = ""
+                                        applyPreferredModelEngine("v1", "v1", lang)
+                                    }
                                 }
                             }
                         },
@@ -697,6 +687,9 @@ class MainActivity : ComponentActivity() {
                         onPreferredModelEngineChange = { newEngine ->
                             onPreferredModelEngineChanged(newEngine)
                         },
+                        onOrpheusLabClick = if (com.brahmadeo.supertonic.tts.orpheus.OrpheusNative.available) ({
+                            startActivity(Intent(this, com.brahmadeo.supertonic.tts.orpheus.OrpheusLabActivity::class.java))
+                        }) else null,
                         onCustomVoicesClick = {
                             viewModel.showCustomVoicesDialog.value = true
                         },
@@ -844,8 +837,8 @@ class MainActivity : ComponentActivity() {
         narrationProfile.value = prefs.getString("narration_profile", "natural") ?: "natural"
         punctuationPauses.value = com.brahmadeo.supertonic.tts.utils.PunctuationSettings.read(prefs)
         viewModel.inputText.value = "" // Do not load user text from cleartext storage
-        viewModel.preferredModelEngine.value = prefs.getString("preferred_model_engine", "default") ?: "default"
         val rawLang = prefs.getString("selected_lang", MainViewModel.DEFAULT_LANG) ?: MainViewModel.DEFAULT_LANG
+        viewModel.preferredModelEngine.value = AssetManager.preferredEngine(prefs, rawLang)
         val targetVersion = resolveModelVersion(rawLang)
         val sanitizedLang = AssetManager.sanitizeLanguageForModel(targetVersion, rawLang)
         viewModel.currentLang.value = sanitizedLang
@@ -1259,7 +1252,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun resolveModelVersion(lang: String): String {
-        return AssetManager.resolveModelVersion(viewModel.preferredModelEngine.value, lang)
+        return AssetManager.preferredEngine(getSharedPreferences("SupertonicPrefs", MODE_PRIVATE), lang)
     }
 
     private fun onPreferredModelEngineChanged(newEngine: String) {
@@ -1293,7 +1286,7 @@ class MainActivity : ComponentActivity() {
 
     private fun applyPreferredModelEngine(newEngine: String, targetVersion: String, sanitizedLang: String) {
         viewModel.preferredModelEngine.value = newEngine
-        saveStringPref("preferred_model_engine", newEngine)
+        AssetManager.savePreferredEngine(getSharedPreferences("SupertonicPrefs", MODE_PRIVATE), sanitizedLang, targetVersion)
 
         if (sanitizedLang != viewModel.currentLang.value) {
             viewModel.currentLang.value = sanitizedLang

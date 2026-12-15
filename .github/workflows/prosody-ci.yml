@@ -49,9 +49,59 @@ jobs:
       - name: Run native regression tests
         working-directory: rust
         run: cargo test --locked --lib
-      - name: Run Android unit tests and build debug APK
-        run: ./gradlew testDebugUnitTest assembleDebug -PrustTargets=arm64
+      - name: Install CMake for experimental Orpheus
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          if [[ -z "$sdk" || ! -d "$sdk" ]]; then
+            echo "::error::Android SDK directory is missing"
+            exit 1
+          fi
+          if [[ ! -x "$sdk/cmake/3.22.1/bin/cmake" ]]; then
+            manager="$(command -v sdkmanager || true)"
+            if [[ -z "$manager" ]]; then
+              manager="$(find "$sdk/cmdline-tools" -path '*/bin/sdkmanager' -type f -print 2>/dev/null | sort -V | tail -n 1 || true)"
+            fi
+            if [[ -z "$manager" || ! -x "$manager" ]]; then
+              echo "::error::Android SDK command-line tools are missing; install command-line tools before CMake"
+              exit 1
+            fi
+            "$manager" --sdk_root="$sdk" "cmake;3.22.1"
+          fi
+          "$sdk/cmake/3.22.1/bin/cmake" --version
+          echo "$sdk/cmake/3.22.1/bin" >> "$GITHUB_PATH"
+      - name: Run Android unit tests
+        run: ./gradlew testDebugUnitTest -PrustTargets=arm64 -PorpheusExperimental=true
+      - name: Build APK with persistent signing identity
+        if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          ABORGUE_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          ABORGUE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          ABORGUE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_BASE64" || -z "$ABORGUE_STORE_PASSWORD" || -z "$ABORGUE_KEY_ALIAS" || -z "$ABORGUE_KEY_PASSWORD" ]]; then
+            echo "::error::Configure the four existing release signing secrets; refusing to publish an APK with a rotating debug key."
+            exit 1
+          fi
+          umask 077
+          export ABORGUE_KEYSTORE="$(mktemp "$RUNNER_TEMP/aborgue-signing.XXXXXX")"
+          trap 'rm -f "$ABORGUE_KEYSTORE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$ABORGUE_KEYSTORE"
+          unset KEYSTORE_BASE64
+          keytool -list -keystore "$ABORGUE_KEYSTORE" -storepass:env ABORGUE_STORE_PASSWORD -alias "$ABORGUE_KEY_ALIAS"
+          ./gradlew assembleDebug -PrustTargets=arm64 -PorpheusExperimental=true -PstableCiSigning=true
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          signer="$(find "$sdk/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          test -x "$signer"
+          for apk in app/build/outputs/apk/debug/*.apk; do
+            "$signer" verify --verbose --print-certs "$apk"
+          done
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
         with:
           name: supertonic-debug-arm64
           path: app/build/outputs/apk/debug/*.apk

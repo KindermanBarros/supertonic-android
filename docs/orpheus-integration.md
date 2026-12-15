@@ -1,0 +1,5 @@
+# Orpheus experimental backend
+
+Candidate: https://huggingface.co/lex-au/Orpheus-3b-FT-Q2_K.gguf (1.6 GB, English only). Do not advertise as installed or supported until end-to-end synthesis works.
+
+Use pinned llama.cpp ARM64 JNI for autoregressive audio tokens and an ONNX SNAC 24 kHz decoder; reference https://github.com/Sematre/orpheus-onnx-rs. Verify upstream model and codec licenses independently. No training, no remote inference, no bundled weights. Download with hash and length verification, resumable transfer and explicit consent. Keep one engine resident, cancel at token boundaries, bound KV cache, queue and PCM buffer, preserve 7-token frame ordering and decoder overlap. Reuse pause planning and thermal limits, but disable Supertonic-specific voice mixing and diffusion controls. Expose only English and actual Orpheus voices. Benchmark real-time factor, first audio latency, peak RAM, battery and temperature on S24 Ultra and Edge 60 Fusion; compare Q2 against higher precision for intelligibility. System TTS and WAV export must pass before enabling model selection.
